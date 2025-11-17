@@ -11,10 +11,8 @@
 
 ## 3️⃣ Fonctionnement simplifié
 
-```mermaid
-flowchart TD
-    A[Utilisateur / UI] --> B[Texte / Données]
-    B --> C[Tokenizer<br>transforme le texte en tokens numériques]
-    C --> D[Modèle Transformer<br>(BERT, GPT, T5…)]
-    D --> E[Sortie / Résultat]
-    E --> F[Affichage / API]
+- `Utilisateur / UI` : l’interface où l’utilisateur saisit le texte.  
+- `Tokenizer` : convertit le texte en nombres compréhensibles par le modèle.  
+- `Modèle Transformer` : fait l’analyse ou la génération de texte.  
+- `Sortie / Résultat` : le résultat calculé par le modèle.  
+- `Affichage / API` : montre le résultat à l’utilisateur ou le renvoie via une API.
