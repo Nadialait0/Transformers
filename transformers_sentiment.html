@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyse de Sentiment</title>
+    <link rel="icon" href="data:,">
+    <style>
+        body { font-family: Arial; margin: 40px; text-align: center; background-color: #f0f2f5; }
+        h1 { color: #333; }
+        textarea { width: 80%; height: 100px; padding: 10px; font-size: 16px; }
+        button { padding: 10px 20px; margin-top: 10px; font-size: 16px; cursor: pointer; background-color: #4CAF50; color: white; border: none; border-radius: 5px; }
+        button:hover { background-color: #45a049; }
+        #result { margin-top: 20px; font-size: 18px; font-weight: bold; }
+        #history { margin-top: 20px; max-width: 80%; margin-left: auto; margin-right: auto; text-align: left; }
+        .positive { color: green; }
+        .negative { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Analyse de Sentiment avec Transformers</h1>
+    <textarea id="textInput" placeholder="Tape ton texte ici..."></textarea><br>
+    <button id="analyzeBtn">Analyser le Sentiment</button>
+
+    <div id="result"></div>
+    <div id="history"></div>
+
+    <script type="module">
+        import { pipeline } from '/transformers.min.js';
+
+        let classifier;
+
+        async function analyzeSentiment() {
+            const text = document.getElementById('textInput').value.trim();
+            if (!text) return alert("Veuillez entrer du texte.");
+
+            // Charger le modèle depuis le Hugging Face Hub
+            if (!classifier) {
+                document.getElementById('result').innerText = 'Chargement du modèle... Patientez...';
+                classifier = await pipeline(
+                    'sentiment-analysis',
+                    'Xenova/distilbert-base-uncased-finetuned-sst-2-english'
+                );
+            }
+
+            // Prédiction
+            const result = await classifier(text);
+            const sentiment = result[0].label;
+            const score = result[0].score.toFixed(2);
+
+            // Afficher le résultat
+            document.getElementById('result').innerHTML =
+                `Sentiment : <span class="${sentiment.toLowerCase()}">${sentiment}</span> (Score : ${score})`;
+
+            // Ajouter dans l'historique
+            const historyDiv = document.getElementById('history');
+            const entry = document.createElement('div');
+            entry.innerHTML = `<strong>Texte :</strong> ${text} <br> <strong>Sentiment :</strong> <span class="${sentiment.toLowerCase()}">${sentiment}</span> (Score : ${score}) <hr>`;
+            historyDiv.prepend(entry);
+
+            // Effacer la zone de texte
+            document.getElementById('textInput').value = '';
+        }
+
+        document.getElementById('analyzeBtn').addEventListener('click', analyzeSentiment);
+    </script>
+</body>
+</html>

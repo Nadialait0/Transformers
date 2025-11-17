@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NER Texte + Badges</title>
+<link rel="icon" href="data:,">
+<style>
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #e0f7fa, #f3e5f5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 50px 20px;
+    min-height: 100vh;
+}
+h1 {
+    color: #4a148c;
+    text-align: center;
+    margin-bottom: 15px;
+    text-shadow: 1px 1px 2px #ccc;
+}
+
+/* Légende */
+.legend {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: bold;
+    font-size: 0.95em;
+}
+.legend-color {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.PER { background-color: #ff9800; }
+.LOC { background-color: #4caf50; }
+.ORG { background-color: #2196f3; }
+.DATE { background-color: #9c27b0; }
+
+/* Textarea */
+textarea {
+    width: 500px;
+    max-width: 90%;
+    height: 120px;
+    padding: 15px;
+    font-size: 16px;
+    border-radius: 12px;
+    border: 2px solid #4a148c;
+    outline: none;
+    transition: 0.3s;
+}
+textarea:focus {
+    border-color: #7b1fa2;
+    box-shadow: 0 0 10px rgba(123,31,162,0.3);
+}
+
+/* Bouton */
+button {
+    margin-top: 20px;
+    padding: 12px 30px;
+    font-size: 16px;
+    cursor: pointer;
+    background: #7b1fa2;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    transition: 0.3s;
+}
+button:hover {
+    background: #4a148c;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+/* Bloc texte original */
+#originalText {
+    margin-top: 30px;
+    width: 500px;
+    max-width: 90%;
+    padding: 20px;
+    background-color: rgba(255,255,255,0.95);
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-height: 80px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+/* Résultat badges */
+#result {
+    margin-top: 20px;
+    width: 500px;
+    max-width: 90%;
+    padding: 20px;
+    background-color: rgba(186, 67, 222, 0.95);
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-height: 60px;
+}
+
+/* Badges entités */
+.entity {
+    display: inline-block;
+    padding: 6px 12px;
+    margin: 4px;
+    border-radius: 25px;
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.95em;
+    cursor: pointer;
+    opacity: 0;
+    animation: fadeIn 0.4s forwards;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 1px solid rgba(0,0,0,0.2);
+}
+.entity:hover {
+    transform: scale(1.2);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+}
+
+/* Tooltip */
+.entity::after {
+    content: attr(data-type);
+    position: absolute;
+    bottom: 130%;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: rgba(0,0,0,0.8);
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    font-size: 0.8em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, bottom 0.2s;
+}
+.entity:hover::after {
+    opacity: 1;
+    bottom: 150%;
+}
+
+@keyframes fadeIn {
+    to { opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<h1>NER Texte + Badges</h1>
+
+<div class="legend">
+    <div class="legend-item"><span class="legend-color PER"></span> Personne (PER)</div>
+    <div class="legend-item"><span class="legend-color LOC"></span> Lieu (LOC)</div>
+    <div class="legend-item"><span class="legend-color ORG"></span> Organisation (ORG)</div>
+    <div class="legend-item"><span class="legend-color DATE"></span> Date (DATE)</div>
+</div>
+
+<textarea id="textInput" placeholder="Tapez un texte ici..."></textarea>
+<button id="analyzeBtn">Analyser</button>
+
+<!-- Texte original -->
+<div id="originalText">Votre texte original apparaîtra ici...</div>
+
+<!-- Badges entités -->
+<div id="result">Les entités détectées apparaîtront ici...</div>
+
+<script type="module">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js";
+
+let nerPipeline;
+
+// Charger le modèle
+async function loadModel() {
+    const resultDiv = document.getElementById("result");
+    resultDiv.innerText = "Chargement du modèle NER, veuillez patienter...";
+    nerPipeline = await pipeline("ner", "Xenova/bert-base-ner");
+    resultDiv.innerText = "Modèle chargé ✅. Entrez un texte et cliquez sur Analyser.";
+}
+loadModel();
+
+// Analyse texte + affichage badges
+async function analyzeText() {
+    const text = document.getElementById("textInput").value.trim();
+    if (!text) return alert("Veuillez saisir un texte à analyser.");
+    if (!nerPipeline) return alert("Le modèle n'est pas encore chargé, veuillez patienter.");
+
+    // Afficher texte original
+    document.getElementById("originalText").innerText = text;
+
+    const entities = await nerPipeline(text);
+    const resultDiv = document.getElementById("result");
+    resultDiv.innerHTML = "";
+
+    if (entities.length === 0) {
+        resultDiv.innerText = "Aucune entité détectée.";
+        return;
+    }
+
+    entities.forEach((ent, index) => {
+        const word = ent.word.replace(/##/g, '');
+        resultDiv.innerHTML += `<span class="entity ${ent.entity_group}" data-type="${ent.entity_group}" style="animation-delay:${index*0.05}s">${word}</span> `;
+    });
+}
+
+document.getElementById("analyzeBtn").addEventListener("click", analyzeText);
+</script>
+
+</body>
+</html>
