@@ -11,20 +11,10 @@
 
 ## 3️⃣ Fonctionnement simplifié
 
-[Utilisateur / UI]
-│
-▼
-[Texte / Données]
-│
-▼
-[Tokenizer] → transforme le texte en tokens numériques
-│
-▼
-[Modèle Transformer] → analyse ou génère des résultats
-(BERT, GPT, T5…)
-│
-▼
-[Sortie / Résultat]
-│
-▼
-[Affichage / API]
+```mermaid
+flowchart TD
+    A[Utilisateur / UI] --> B[Texte / Données]
+    B --> C[Tokenizer<br>transforme le texte en tokens numériques]
+    C --> D[Modèle Transformer<br>(BERT, GPT, T5…)]
+    D --> E[Sortie / Résultat]
+    E --> F[Affichage / API]
